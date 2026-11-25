@@ -20,6 +20,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3AccessHelper;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Window;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.seapanda.bunnyhop.simulator.api.BhSimulatorInfo;
 import net.seapanda.bunnyhop.simulator.api.BhSimulatorSettings;
 import net.seapanda.bunnyhop.simulator.api.SimulatorWindow;
 import net.seapanda.bunnyhop.utility.math.Vec2D;
@@ -86,6 +87,7 @@ class SimulatorWindowImpl extends Lwjgl3WindowAdapter implements SimulatorWindow
   @Override
   public void created(Lwjgl3Window window) {
     this.window = window;
+    this.window.setTitle(BhSimulatorInfo.getName());
     accessHelper = new Lwjgl3AccessHelper(window);
   }
 
