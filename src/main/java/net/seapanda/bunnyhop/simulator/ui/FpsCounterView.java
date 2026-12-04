@@ -28,7 +28,12 @@ public class FpsCounterView extends VisTable {
   private final Label fps;
   private final Graphics graphics;
 
-  /** コンストラクタ. */
+  /**
+   * コンストラクタ.
+   *
+   * @param graphics UI コンポーネントを描画するウィンドウに紐づく {@link Graphics} オブジェクト
+   * @param uiUtil UI 構築のためのユーティリティオブジェクト
+   */
   public FpsCounterView(Graphics graphics, UiUtil uiUtil) {
     this.graphics = graphics;
     fps = createLabel(uiUtil);

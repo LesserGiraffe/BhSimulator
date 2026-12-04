@@ -31,6 +31,7 @@ import net.seapanda.bunnyhop.simulator.api.BhSimulatorInfo;
 import net.seapanda.bunnyhop.simulator.api.BhSimulatorSettings;
 import net.seapanda.bunnyhop.simulator.api.SimulatorInitializationException;
 import net.seapanda.bunnyhop.utility.Utility;
+import net.seapanda.bunnyhop.utility.serialization.ReferenceTypeAdapterFactory;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.HelpFormatter;
@@ -58,7 +59,6 @@ public class App {
       System.out.println(BhSimulatorInfo.getVersion());
       return;
     }
-    initializeTextDb();
     Path settingFilePath = Paths.get(Utility.execPath, "settings", "BhSimSettings.json");
     BhSimulatorSettings settings = importSettings(settingFilePath.toAbsolutePath().toString());
     BhSimulator simulator = BhSimulatorFactory.create(settings);
@@ -66,24 +66,24 @@ public class App {
     exportSettings(settingFilePath.toAbsolutePath().toString(), simulator.getCurrentSettings());
   }
 
-  private static void initializeTextDb() throws Exception {
-    Path filePath = Paths.get(Utility.execPath, "language", "Japanese", "BhSimulator.json");
-    BhSimulatorFactory.initializeTextDb(filePath.toAbsolutePath().toString());
-  }
-
-  private static BhSimulatorSettings importSettings(String configFilePath)
+  private static BhSimulatorSettings importSettings(String filePath)
       throws SimulatorInitializationException {
-    var gson = new Gson();
-    try (var jr = gson.newJsonReader(new FileReader(configFilePath))) {
+    Gson gson = new GsonBuilder()
+        .registerTypeAdapterFactory(new ReferenceTypeAdapterFactory())
+        .create();
+    try (var jr = gson.newJsonReader(new FileReader(filePath))) {
       return gson.fromJson(jr, BhSimulatorSettings.class);
     } catch (Exception e) {
       throw new SimulatorInitializationException(
-          "Failed to import simulator settings.\n(%s)".formatted(configFilePath), e);
+          "Failed to import simulator settings.\n(%s)".formatted(filePath), e);
     }
   }
 
   private static void exportSettings(String filePath, BhSimulatorSettings settings) {
-    var gson = new GsonBuilder().setPrettyPrinting().create();
+    Gson gson = new GsonBuilder()
+        .setPrettyPrinting()
+        .registerTypeAdapterFactory(new ReferenceTypeAdapterFactory())
+        .create();
     try {
       Path path = Paths.get(filePath).toAbsolutePath();
       Files.createDirectories(path.getParent());

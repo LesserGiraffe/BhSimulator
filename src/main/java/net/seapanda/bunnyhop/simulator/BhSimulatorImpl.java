@@ -63,12 +63,13 @@ public class BhSimulatorImpl implements BhSimulator {
   });
 
   /** コンストラクタ. */
-  public BhSimulatorImpl(BhSimulatorSettings settings) {
+  public BhSimulatorImpl(SimulatorManifest manifest, BhSimulatorSettings settings) {
     this.settings = settings;
     windowManager = new SimulatorWindowImpl(settings);
     configuration = new ConfigurationImpl();
     cbRegistry = new CallbackRegistryImpl();
     appListener = new SimulatorApplicationListener(
+        manifest,
         settings,
         windowManager,
         cbRegistry.onKeyPressedInvoker::invoke,

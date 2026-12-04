@@ -32,6 +32,7 @@ import com.kotcrab.vis.ui.widget.VisCheckBox;
 import com.kotcrab.vis.ui.widget.VisImage;
 import com.kotcrab.vis.ui.widget.VisLabel;
 import com.kotcrab.vis.ui.widget.VisTable;
+import java.nio.file.Path;
 import net.seapanda.bunnyhop.simulator.common.TextDefs;
 
 /**
@@ -41,12 +42,16 @@ import net.seapanda.bunnyhop.simulator.common.TextDefs;
  */
 public class CameraManualView extends VisTable {
   
-  /** コンストラクタ. */
-  public CameraManualView(UiUtil uiUtil) {
+  /**
+   * コンストラクタ.
+   *
+   * @param povCtrlImgFilePath 視点の操作方法を表す画像のファイルパス
+   */
+  public CameraManualView(Path povCtrlImgFilePath, UiUtil uiUtil) {
     VisCheckBox collapseButton = createCollapseButton(uiUtil);
     add(collapseButton).align(Align.topLeft);
     row();  
-    add(createCameraManual(collapseButton, uiUtil)).align(Align.topLeft);
+    add(createCameraManual(collapseButton, povCtrlImgFilePath, uiUtil)).align(Align.topLeft);
     setBackgroundColor();
     pad(uiUtil.sclmm);
   }
@@ -71,10 +76,10 @@ public class CameraManualView extends VisTable {
   }
 
   /** 視点の操作方法を表示する UI コンポーネントを作成する. */
-  private CollapsibleWidget createCameraManual(VisCheckBox collapseButton, UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/povCtrl.png";
-    VisImage manualImg =
-        uiUtil.createUiImage(imgPath, new Vector2(42.35f * uiUtil.sclmm, 53.57f * uiUtil.sclmm));
+  private CollapsibleWidget createCameraManual(
+      VisCheckBox collapseButton, Path povCtrlImgFilePath, UiUtil uiUtil) {
+    var size = new Vector2(42.35f * uiUtil.sclmm, 53.57f * uiUtil.sclmm);
+    VisImage manualImg = uiUtil.createUiImage(povCtrlImgFilePath, size);
     Table table = new Table();
     table.add(manualImg);
     CollapsibleWidget cw = new CollapsibleWidget(table);

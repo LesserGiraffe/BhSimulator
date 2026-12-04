@@ -16,6 +16,19 @@
 
 package net.seapanda.bunnyhop.simulator.ui;
 
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.black;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.blue;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.cyan;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.green;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.magenta;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.red;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.white;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.yellow;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.RaspiCar.bothEyes;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.RaspiCar.leftEye;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.RaspiCar.moveSpeed;
+import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.RaspiCar.rightEye;
+
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -38,12 +51,13 @@ import com.kotcrab.vis.ui.widget.VisTextField.VisTextFieldStyle;
 import com.kotcrab.vis.ui.widget.spinner.IntSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.SimpleFloatSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.Spinner;
+import java.nio.file.Path;
 import java.text.DecimalFormat;
-import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.seapanda.bunnyhop.simulator.common.TextDefs;
-import net.seapanda.bunnyhop.simulator.obj.RaspiCar;
+import net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl;
+import net.seapanda.bunnyhop.simulator.model.RaspiCar;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -62,45 +76,44 @@ public class RaspiCarCtrlView extends VisTable {
   private final RaspiCar model;
   /** 目を選択する UI コンポーネント. */
   private VisSelectBox<EyeToSetFunc> eyeSelector;
-  private final HashMap<Color, String> colorToName = new HashMap<>() { {
-      put(Color.BLACK, TextDefs.ObjCtrl.Color.black.get());
-      put(Color.RED, TextDefs.ObjCtrl.Color.red.get());
-      put(Color.GREEN, TextDefs.ObjCtrl.Color.green.get());
-      put(Color.BLUE, TextDefs.ObjCtrl.Color.blue.get());
-      put(Color.MAGENTA, TextDefs.ObjCtrl.Color.magenta.get());
-      put(Color.CYAN, TextDefs.ObjCtrl.Color.cyan.get());
-      put(Color.YELLOW, TextDefs.ObjCtrl.Color.yellow.get());
-      put(Color.WHITE, TextDefs.ObjCtrl.Color.white.get());
-    } };
+  private final Map<Color, String> colorToName = Map.of(
+      Color.BLACK, black.get(),
+      Color.RED, red.get(),
+      Color.GREEN, green.get(),
+      Color.BLUE, blue.get(),
+      Color.MAGENTA, magenta.get(),
+      Color.CYAN, cyan.get(),
+      Color.YELLOW, yellow.get(),
+      Color.WHITE, white.get());
 
   /**
    * コンストラクタ.
    *
    * @param model このコントロールビューで操作する {@link RaspiCar} オブジェクト.
+   * @param imgFilePaths UI が使用する画像ファイルのパスをまとめたオブジェクト
    * @param uiUtil UI 構築のためのユーティリティオブジェクト
    */
-  public RaspiCarCtrlView(RaspiCar model, UiUtil uiUtil) {
+  public RaspiCarCtrlView(RaspiCar model, ImageFilePaths imgFilePaths, UiUtil uiUtil) {
     this.model = model;
-    addRotationSlider(uiUtil);
+    addRotationSlider(imgFilePaths.rotation(), uiUtil);
     row();
     addSpeedLevelSelector(uiUtil);
     row();
     addMoveTimeSelector(uiUtil);
     row();
-    addMoveController(uiUtil);
+    addMoveController(imgFilePaths, uiUtil);
     row();
-    addDistanceRuler(uiUtil);
+    addDistanceRuler(imgFilePaths.ruler(), uiUtil);
     row();
-    addColorPicker(uiUtil);
+    addColorPicker(imgFilePaths.colorPicker(), uiUtil);
     row();
     addEyeColorSelector(uiUtil);
   }
 
   /** Yaw 軸周りに回転させるスライダを追加する. */
-  private void addRotationSlider(UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/rotation.png";
+  private void addRotationSlider(Path imgFilePath, UiUtil uiUtil) {
     var size = new Vector2(16f * uiUtil.sclmm, 8.47f * uiUtil.sclmm);
-    this.add(uiUtil.createUiImage(imgPath, size)).space(2 * uiUtil.sclmm);
+    this.add(uiUtil.createUiImage(imgFilePath, size)).space(2 * uiUtil.sclmm);
 
     VisSlider slider = new VisSlider(0f, 60f, 1f, false);
     slider.setValue(slider.getMaxValue() / 2);
@@ -118,37 +131,38 @@ public class RaspiCarCtrlView extends VisTable {
   }
 
   /** 移動操作を行う UI コンポーネントを追加する. */
-  private void addMoveController(UiUtil uiUtil) {
+  private void addMoveController(ImageFilePaths imgFilePaths, UiUtil uiUtil) {
     var movePane = new VisTable();
     // 前進
-    VisImageButton button = createMoveButton(model::moveForward, "keyW.png", uiUtil);
+    VisImageButton button = createMoveButton(model::moveForward, imgFilePaths.keyW(), uiUtil);
     movePane.add(button).colspan(3);
     movePane.row();
     // 左回転
-    button = createMoveButton(model::turnLeft, "keyA.png", uiUtil);
+    button = createMoveButton(model::turnLeft, imgFilePaths.keyA(), uiUtil);
     movePane.add(button);
     // RaspiCar 画像
-    String imgPath = uiUtil.assetDir + "/Images/raspicarMove.png";
     var size = new Vector2(25 * uiUtil.sclmm, 22f * uiUtil.sclmm);
-    VisImage image = uiUtil.createUiImage(imgPath, size);
+    VisImage image = uiUtil.createUiImage(imgFilePaths.raspicarMove(), size);
     movePane.add(image).space(0.5f * uiUtil.sclmm);
     // 右回転
-    button = createMoveButton(model::turnRight, "keyD.png", uiUtil);
+    button = createMoveButton(model::turnRight, imgFilePaths.keyD(), uiUtil);
     movePane.add(button);
     movePane.row();
     // 後退
-    button = createMoveButton(model::moveBackward, "keyS.png", uiUtil);
+    button = createMoveButton(model::moveBackward, imgFilePaths.keyS(), uiUtil);
     movePane.add("");
     movePane.add(button).top();
     // 停止
-    movePane.add(createStopController(uiUtil)).padTop(-5 * uiUtil.sclmm);
+    VisTable stopController =
+        createStopController(imgFilePaths.stopMoving(), imgFilePaths.keyF(), uiUtil);
+    movePane.add(stopController).padTop(-5 * uiUtil.sclmm);
     // 移動操作を行う UI コンポーネントを親要素に追加
     this.add(movePane).space(2 * uiUtil.sclmm).colspan(2);
   }
 
   /** 移動ボタンを作成する. */
   private VisImageButton createMoveButton(
-      BiConsumer<Float, Float> fnMove, String imgFileName, UiUtil uiUtil) {
+      BiConsumer<Float, Float> fnMove, Path imgFilePath, UiUtil uiUtil) {
     ChangeListener listener = new ChangeListener() {
       @Override
       public void changed(ChangeEvent event, Actor actor) {
@@ -156,16 +170,21 @@ public class RaspiCarCtrlView extends VisTable {
       }
     };
     var size = new Vector2(10.9f * uiUtil.sclmm, 10.9f * uiUtil.sclmm);
-    String imgPath = uiUtil.assetDir + "/Images/" + imgFileName;
-    return uiUtil.createUiButton(imgPath, size, 0.5f * uiUtil.sclmm, listener);
+    return uiUtil.createUiButton(imgFilePath, size, 0.5f * uiUtil.sclmm, listener);
   }
 
-  /** 移動停止を行う UI 部品を作成する. */
-  private VisTable createStopController(UiUtil uiUtil) {
+  /**
+   * 移動停止を行う UI 部品を作成する.
+   *
+   * @param stopMovingImgFilePath 移動の停止を示す画像のファイルパス
+   * @param stopKeyFilePath 停止操作に使うキーを示す画像のファイルパス
+   * @param uiUtil UI 構築のためのユーティリティオブジェクト
+   */
+  private VisTable createStopController(
+      Path stopMovingImgFilePath, Path stopKeyFilePath, UiUtil uiUtil) {
     var stopPane = new VisTable();
-    String imgPath = uiUtil.assetDir + "/Images/stopMoving.png";
     var size = new Vector2(10f * uiUtil.sclmm, 10f * uiUtil.sclmm);
-    VisImage image = uiUtil.createUiImage(imgPath, size);
+    VisImage image = uiUtil.createUiImage(stopMovingImgFilePath, size);
     stopPane.add(image).padBottom(1 * uiUtil.sclmm);
     stopPane.row();
 
@@ -176,16 +195,16 @@ public class RaspiCarCtrlView extends VisTable {
       }
     };
     size = new Vector2(10.9f * uiUtil.sclmm, 10.9f * uiUtil.sclmm);
-    imgPath = uiUtil.assetDir + "/Images/keyF.png";
-    VisImageButton button = uiUtil.createUiButton(imgPath, size, 0.5f * uiUtil.sclmm, listener);
+    VisImageButton button =
+        uiUtil.createUiButton(stopKeyFilePath, size, 0.5f * uiUtil.sclmm, listener);
     stopPane.add(button);
     return stopPane;
   }
 
   /** 移動速度選択コンポーネントを追加する. */
   private void addSpeedLevelSelector(UiUtil uiUtil) {
-    VisLabel label = uiUtil.createLabel(
-        TextDefs.ObjCtrl.RaspiCar.moveSpeed.get(), 13.2f * uiUtil.sclpt, Color.WHITE);
+    VisLabel label =
+        uiUtil.createLabel(moveSpeed.get(), 13.2f * uiUtil.sclpt, Color.WHITE);
     this.add(label);
     var intModel = new IntSpinnerModel(speedLevel, 1, 10);
     var speedSel = new Spinner("", intModel);
@@ -200,8 +219,8 @@ public class RaspiCarCtrlView extends VisTable {
 
   /** 移動時間選択コンポーネントを追加する. */
   private void addMoveTimeSelector(UiUtil uiUtil) {
-    VisLabel label = uiUtil.createLabel(
-        TextDefs.ObjCtrl.RaspiCar.moveTime.get(), 13.2f * uiUtil.sclpt, Color.WHITE);
+    VisLabel label =
+        uiUtil.createLabel(ObjCtrl.RaspiCar.moveTime.get(), 13.2f * uiUtil.sclpt, Color.WHITE);
     this.add(label);
     var floatModel = new SimpleFloatSpinnerModel(moveTime, 0.5f, 10f, 0.5f);
     var moveTimeSel = new Spinner("", floatModel);
@@ -215,7 +234,7 @@ public class RaspiCarCtrlView extends VisTable {
   }
 
   /** 前方の障害物までの距離を測る UI コンポーネントを追加する. */
-  private void addDistanceRuler(UiUtil uiUtil) {
+  private void addDistanceRuler(Path imgFilePath, UiUtil uiUtil) {
     VisTextField textField = new VisTextField("");
     textField.setDisabled(true);
     VisTextFieldStyle style = textField.getStyle();
@@ -230,9 +249,8 @@ public class RaspiCarCtrlView extends VisTable {
         textField.setText(new DecimalFormat("#.#").format(distance) + " cm");
       }
     };
-    String imgPath = uiUtil.assetDir + "/Images/ruler.png";
     VisImageButton btn = uiUtil.createUiButton(
-        imgPath, new Vector2(14f * uiUtil.sclmm, 8f * uiUtil.sclmm), uiUtil.sclmm, listener);
+        imgFilePath, new Vector2(14f * uiUtil.sclmm, 8f * uiUtil.sclmm), uiUtil.sclmm, listener);
     this.add(btn).space(2f * uiUtil.sclmm);
     this.add(textField).width(25f * uiUtil.sclmm);
   }
@@ -256,9 +274,9 @@ public class RaspiCarCtrlView extends VisTable {
   private void addEyeSelector(UiUtil uiUtil) {
     eyeSelector = new VisSelectBox<>();
     String[] eyeNames = {
-        TextDefs.ObjCtrl.RaspiCar.bothEyes.get(),
-        TextDefs.ObjCtrl.RaspiCar.rightEye.get(),
-        TextDefs.ObjCtrl.RaspiCar.leftEye.get(),
+        bothEyes.get(),
+        rightEye.get(),
+        leftEye.get(),
     };
     eyeSelector.setItems(
       new EyeToSetFunc(eyeNames[0], model::setBothEyesColor),
@@ -293,7 +311,7 @@ public class RaspiCarCtrlView extends VisTable {
   }
 
   /** 色センサの値を取得する UI コンポーネントを追加する. */
-  private void addColorPicker(UiUtil uiUtil) {
+  private void addColorPicker(Path imgFilePath, UiUtil uiUtil) {
     VisTextField textField = new VisTextField("");
     textField.setDisabled(true);
     var style = new VisTextFieldStyle(textField.getStyle());
@@ -309,9 +327,8 @@ public class RaspiCarCtrlView extends VisTable {
         textField.setText(colorName);
       }
     };
-    String imgPath = uiUtil.assetDir + "/Images/colorPicker.png";
     VisImageButton btn = uiUtil.createUiButton(
-        imgPath, new Vector2(9f * uiUtil.sclmm, 9f * uiUtil.sclmm), uiUtil.sclmm, listener);
+        imgFilePath, new Vector2(9f * uiUtil.sclmm, 9f * uiUtil.sclmm), uiUtil.sclmm, listener);
     this.add(btn).space(2 * uiUtil.sclmm);
     this.add(textField).width(25 * uiUtil.sclmm);
   }
@@ -343,4 +360,30 @@ public class RaspiCarCtrlView extends VisTable {
       return eyeName;
     }
   }
+
+  /**
+   * UI が使用する画像のファイルパスを格納するレコード.
+   *
+   * @param rotation 回転操作を示す画像のファイルパス
+   * @param keyW 前進操作に使う W キーを示す画像のファイルパス
+   * @param keyA 左回転操作に使う A キーを示す画像のファイルパス
+   * @param keyS 後退操作に使う S キーを示す画像のファイルパス
+   * @param keyD 右回転操作に使う D キーを示す画像のファイルパス
+   * @param keyF 停止操作に使う F キーを示す画像のファイルパス
+   * @param raspicarMove 移動操作を示す画像のファイルパス
+   * @param stopMoving 移動の停止を示す画像のファイルパス
+   * @param ruler 前方の障害物までの距離の計測を示す画像のファイルパス
+   * @param colorPicker 色センサの値の取得を示す画像のファイルパス
+   */
+  public record ImageFilePaths(
+      Path rotation,
+      Path keyW,
+      Path keyA,
+      Path keyS,
+      Path keyD,
+      Path keyF,
+      Path raspicarMove,
+      Path stopMoving,
+      Path ruler,
+      Path colorPicker) {}
 }

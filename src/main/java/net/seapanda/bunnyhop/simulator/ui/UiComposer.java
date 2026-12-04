@@ -16,19 +16,15 @@
 
 package net.seapanda.bunnyhop.simulator.ui;
 
-import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.InputProcessor;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
-import com.kotcrab.vis.ui.widget.VisImage;
 import com.kotcrab.vis.ui.widget.VisScrollPane;
 import com.kotcrab.vis.ui.widget.VisTable;
 
@@ -45,19 +41,15 @@ public class UiComposer implements Disposable {
   /**
    * コンストラクタ.
    *
-   * @param modelCtrlView 3D モデルの制御を行うビュー
-   * @param numSimObjectsView 3D モデルの個数を表示するビュー
-   * @param graphics UI コンポーネントを描画するウィンドウに紐づく {@link Graphics} オブジェクト
-   * @param uiUtil UI 構築のためのユーティリティオブジェクト
+   * @param factory ビューを作成するためのファクトリオブジェクト
    */
-  public UiComposer(
-      Actor modelCtrlView, Actor numSimObjectsView, Graphics graphics, UiUtil uiUtil) {
-    rhsRoot = createRhsView(modelCtrlView);
-    VisTable lhsRoot = createLhsView(numSimObjectsView);
-    stage.addActor(createFpsCounterView(graphics, uiUtil));
+  public UiComposer(ViewFactory factory) {
+    rhsRoot = createRhsView(factory.createCtrlPaneView());
+    VisTable lhsRoot = createLhsView(factory.createModelCountView());
+    stage.addActor(factory.createFpsCounterView());
     stage.addActor(rhsRoot);
     stage.addActor(lhsRoot);
-    stage.addActor(createCrosshair(uiUtil));
+    stage.addActor(factory.createCrosshair());
   }
 
   /** UI コンポーネントを描画する. */
@@ -113,20 +105,6 @@ public class UiComposer implements Disposable {
     table.setFillParent(true);
     table.add(view).align(Align.topLeft);
     return table;
-  }
-
-  private static Container<VisImage> createCrosshair(UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/sight.png";
-    Container<VisImage> crosshair = new Container<>(
-        uiUtil.createUiImage(imgPath, new Vector2(5f * uiUtil.sclmm, 5f * uiUtil.sclmm)));
-    crosshair.setFillParent(true);
-    return crosshair;
-  }
-
-  private static FpsCounterView createFpsCounterView(Graphics graphics, UiUtil uiUtil) {
-    var fpsCounterView = new FpsCounterView(graphics, uiUtil);
-    fpsCounterView.left().top().setFillParent(true);
-    return fpsCounterView;
   }
 
   @Override

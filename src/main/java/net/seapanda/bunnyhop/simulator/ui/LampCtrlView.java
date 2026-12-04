@@ -28,7 +28,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
 import com.kotcrab.vis.ui.widget.VisImageButton;
 import com.kotcrab.vis.ui.widget.VisSlider;
 import com.kotcrab.vis.ui.widget.VisTable;
-import net.seapanda.bunnyhop.simulator.obj.Lamp;
+import java.nio.file.Path;
+import net.seapanda.bunnyhop.simulator.model.Lamp;
 
 /**
  * {@link Lamp} をコントロールする UI コンポーネントを持つ View.
@@ -42,26 +43,26 @@ public class LampCtrlView extends VisTable {
   /**
    * コンストラクタ.
    *
-   * @param model このコントロールビューで操作する {@link Lamp} オブジェクト.
+   * @param model このコントロールビューで操作する {@link Lamp} オブジェクト
+   * @param imgFilePaths UI が使用する画像ファイルのパスをまとめたオブジェクト
    * @param uiUtil UI 構築のためのユーティリティオブジェクト
    */
-  public LampCtrlView(Lamp model, UiUtil uiUtil) {
-    addRotationSlider(model, uiUtil);
+  public LampCtrlView(Lamp model, ImageFilePaths imgFilePaths, UiUtil uiUtil) {
+    addRotationSlider(model, imgFilePaths.rotation(), uiUtil);
     row();
-    addLightAngleSlider(model, uiUtil);
+    addLightAngleSlider(model, imgFilePaths.changeLightAngle(), uiUtil);
     row();
-    addLightRadiusSlider(model, uiUtil);
+    addLightRadiusSlider(model, imgFilePaths.changeLightRadius(), uiUtil);
     row();
-    addLightHeightSlider(model, uiUtil);
+    addLightLengthSlider(model, imgFilePaths.changeLightLength(), uiUtil);
     row();
     addLightButtons(model, uiUtil);
   }
 
   /** Yaw 軸周りに回転させるスライダを追加する. */
-  private void addRotationSlider(Lamp model, UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/rotation.png";
+  private void addRotationSlider(Lamp model, Path imgFilePath, UiUtil uiUtil) {
     var size = new Vector2(16f * uiUtil.sclmm, 8.47f * uiUtil.sclmm);
-    this.add(uiUtil.createUiImage(imgPath, size)).space(2 * uiUtil.sclmm);
+    this.add(uiUtil.createUiImage(imgFilePath, size)).space(2 * uiUtil.sclmm);
 
     VisSlider slider = new VisSlider(0f, 60f, 1f, false);
     slider.setValue(slider.getMaxValue() / 2);
@@ -79,10 +80,9 @@ public class LampCtrlView extends VisTable {
   }
 
   /** ライトの角度を変えるスライダを追加する. */
-  private void addLightAngleSlider(Lamp model, UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/changeLightAngle.png";
+  private void addLightAngleSlider(Lamp model, Path imgFilePath, UiUtil uiUtil) {
     var size = new Vector2(16f * uiUtil.sclmm, 10.44f * uiUtil.sclmm);
-    this.add(uiUtil.createUiImage(imgPath, size)).space(2 * uiUtil.sclmm);
+    this.add(uiUtil.createUiImage(imgFilePath, size)).space(2 * uiUtil.sclmm);
 
     VisSlider slider = new VisSlider(-10f, 10f, 1f, false);
     slider.setValue(0f);
@@ -98,10 +98,9 @@ public class LampCtrlView extends VisTable {
   }
 
   /** ライトの半径を変えるスライダを追加する. */
-  private void addLightRadiusSlider(Lamp model, UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/changeLightRadius.png";
+  private void addLightRadiusSlider(Lamp model, Path imgFilePaths, UiUtil uiUtil) {
     var size = new Vector2(16f * uiUtil.sclmm, 10f * uiUtil.sclmm);
-    this.add(uiUtil.createUiImage(imgPath, size)).space(2 * uiUtil.sclmm);
+    this.add(uiUtil.createUiImage(imgFilePaths, size)).space(2 * uiUtil.sclmm);
 
     VisSlider slider = new VisSlider(-10f, 20f, 1f, false);
     slider.setValue(0f);
@@ -118,11 +117,10 @@ public class LampCtrlView extends VisTable {
     this.add(slider).width(30f * uiUtil.sclmm);
   }
 
-  /** ライトの高さを変えるスライダを追加する. */
-  private void addLightHeightSlider(Lamp model, UiUtil uiUtil) {
-    String imgPath = uiUtil.assetDir + "/Images/changeLightHeight.png";
+  /** ライトの長さを変えるスライダを追加する. */
+  private void addLightLengthSlider(Lamp model, Path imgFilePaths, UiUtil uiUtil) {
     var size = new Vector2(16f * uiUtil.sclmm, 11.75f * uiUtil.sclmm);
-    this.add(uiUtil.createUiImage(imgPath, size)).space(2 * uiUtil.sclmm);
+    this.add(uiUtil.createUiImage(imgFilePaths, size)).space(2 * uiUtil.sclmm);
 
     VisSlider slider = new VisSlider(0f, 30f, 1f, false);
     slider.setValue(0f);
@@ -194,4 +192,15 @@ public class LampCtrlView extends VisTable {
     addLightColorButton(model, Color.WHITE, buttonBase, uiUtil);
     addLightOffButton(model, buttonBase, uiUtil);
   }
+
+  /**
+   * UI が使用する画像のファイルパスを格納するレコード.
+   *
+   * @param rotation 回転操作を示す画像のファイルパス
+   * @param changeLightAngle ライトの角度を変更する操作を示す画像のファイルパス
+   * @param changeLightLength ライトの長さを変更する操作を示す画像のファイルパス
+   * @param changeLightRadius ライトの半径を変更する操作を示す画像のファイルパス
+   */
+  public record ImageFilePaths(
+      Path rotation, Path changeLightAngle, Path changeLightLength, Path changeLightRadius) {}
 }

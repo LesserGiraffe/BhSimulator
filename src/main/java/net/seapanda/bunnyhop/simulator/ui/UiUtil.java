@@ -15,7 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
 import com.kotcrab.vis.ui.widget.VisImage;
 import com.kotcrab.vis.ui.widget.VisImageButton;
 import com.kotcrab.vis.ui.widget.VisLabel;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 
 /**
  * UI に関係する処理を集めたユーティリティクラス.
@@ -34,8 +34,6 @@ public class UiUtil {
   public final float pt;
   /* pt に UI スケールを掛けた値. */
   public final float sclpt;
-  /** シミュレータのアセットのあるディレクトリのパス. */
-  public final String assetDir;
   private final FreeTypeFontGenerator fontGenerator;
 
   /**
@@ -43,9 +41,9 @@ public class UiUtil {
    *
    * @param graphics 解像度の取得に使用する {@link Graphics} オブジェクト
    * @param uiScale UI のサイズの倍率
-   * @param assetDirPath シミュレータのアセットが格納されたディレクトリのパス
+   * @param fontFilePath フォントファイルのパス
    */
-  public UiUtil(Graphics graphics, double uiScale, String assetDirPath) {
+  public UiUtil(Graphics graphics, double uiScale, Path fontFilePath) {
     float density = graphics.getDensity();
     dpi = density * 160f;
     mm =  density * 160f / 25.4f;
@@ -53,16 +51,14 @@ public class UiUtil {
     pt = density * 160f / 72f;
     sclpt = (float) (pt * uiScale);
 
-    this.assetDir = assetDirPath;
-    String fontFilePath = assetDirPath + "/Images/GenShinGothic-Normal.ttf";
-    var fileHandle = new FileHandle(Paths.get(fontFilePath).toAbsolutePath().toString());
+    var fileHandle = new FileHandle(fontFilePath.toAbsolutePath().toString());
     fontGenerator = new FreeTypeFontGenerator(fileHandle);
   }
 
   /** UI 部品のボタンを作成する. */
   public VisImageButton createUiButton(
-      String imgPath, Vector2 size, float pad, ChangeListener listener) {
-    var sprite = new Sprite(new Texture(imgPath));
+      Path imgPath, Vector2 size, float pad, ChangeListener listener) {
+    var sprite = new Sprite(new Texture(imgPath.toAbsolutePath().toString()));
     sprite.setSize(size.x, size.y);
     var drawable = new SpriteDrawable(sprite);
     var btn = new VisImageButton(drawable, drawable);
@@ -72,8 +68,8 @@ public class UiUtil {
   }
 
   /** UI 部品の画像ラベルを作成する. */
-  public VisImage createUiImage(String imgPath, Vector2 size) {
-    var sprite = new Sprite(new Texture(imgPath));
+  public VisImage createUiImage(Path imgPath, Vector2 size) {
+    var sprite = new Sprite(new Texture(imgPath.toAbsolutePath().toString()));
     sprite.setSize(size.x, size.y);
     var drawable = new SpriteDrawable(sprite);
     return new VisImage(drawable);

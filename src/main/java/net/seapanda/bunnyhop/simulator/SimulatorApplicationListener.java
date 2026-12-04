@@ -33,13 +33,19 @@ import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.physics.bullet.Bullet;
 import com.kotcrab.vis.ui.VisUI;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.seapanda.bunnyhop.simulator.api.BhSimulatorSettings;
 import net.seapanda.bunnyhop.simulator.api.KeyboardKey;
+import net.seapanda.bunnyhop.simulator.inputprocessor.CustomCameraInputController;
+import net.seapanda.bunnyhop.simulator.inputprocessor.CustomInputProcessor;
+import net.seapanda.bunnyhop.simulator.inputprocessor.MouseButtonStateTracker;
+import net.seapanda.bunnyhop.simulator.model.RaspiCar;
+import net.seapanda.bunnyhop.simulator.model.Stage;
 import net.seapanda.bunnyhop.simulator.ui.UiComposer;
 import net.seapanda.bunnyhop.simulator.ui.UiUtil;
-import net.seapanda.bunnyhop.utility.Utility;
+import net.seapanda.bunnyhop.utility.reference.SimpleWritableBoolean;
 
 /**
  * シミュレータのアプリケーションのライフサイクルを管理するクラス.
@@ -51,6 +57,8 @@ import net.seapanda.bunnyhop.utility.Utility;
  */
 class SimulatorApplicationListener implements ApplicationListener {
 
+  /** シミュレータのマニフェストファイルの内容を格納したオブジェクト. */
+  SimulatorManifest manifest;
   /** シミュレータの設定を格納したオブジェクト. */
   private final BhSimulatorSettings settings;
   /** シミュレータのウィンドウの状態を管理するオブジェクト. */
@@ -64,7 +72,7 @@ class SimulatorApplicationListener implements ApplicationListener {
   private Camera cam;
   private ModelBatch modelBatch;
   private Environment environment;
-  private SimulationObjectManager simObjManager;
+  private ModelManager modelManager;
   private UiComposer uiComposer;
   private Lwjgl3AccessHelper accessHelper;
   /**
@@ -85,16 +93,19 @@ class SimulatorApplicationListener implements ApplicationListener {
   /**
    * コンストラクタ.
    *
+   * @param manifest シミュレータのマニフェストファイルの内容を格納したオブジェクト
    * @param settings シミュレータの設定を格納したオブジェクト
    * @param window シミュレータのウィンドウを操作するためのオブジェクト
    * @param onKeyPressed キーが押されたときに呼ぶ処理
    * @param onInitialized 初期化が完了したときに呼ぶ処理
    */
   SimulatorApplicationListener(
+      SimulatorManifest manifest,
       BhSimulatorSettings settings,
       SimulatorWindowImpl window,
       Consumer<? super KeyboardKey> onKeyPressed,
       Runnable onInitialized) {
+    this.manifest = manifest;
     this.settings = settings;
     this.window = window;
     this.onKeyPressed = onKeyPressed;
@@ -105,8 +116,9 @@ class SimulatorApplicationListener implements ApplicationListener {
   public void create() {
     accessHelper = window.getAccessHelper();
     application = accessHelper.getApplication();
-    String assetPath = Paths.get(Utility.execPath, "SimAssets").toAbsolutePath().toString();
-    uiUtil = new UiUtil(accessHelper.getGraphics(), settings.ui.scale.get(), assetPath);
+    Path fontFilePath =
+        manifest.locales.dir.resolve(settings.locale.get()).resolve(manifest.locales.fontFileName);
+    uiUtil = new UiUtil(accessHelper.getGraphics(), settings.ui.scale.get(), fontFilePath);
     VisUI.load(getSkinScale(uiUtil.dpi, (float) settings.ui.x2SkinDpiThreshold.get()));
     Bullet.init(true);
 
@@ -115,16 +127,30 @@ class SimulatorApplicationListener implements ApplicationListener {
     cam = createCamera(accessHelper.getGraphics());
     var camCtrl = new CustomCameraInputController(
         cam, 8f, 85f, -1.78f, 1.78f, -1.78f, 1.78f, 0.1f, 3.5f, 0.05f);
-    simObjManager = new SimulationObjectManager(uiUtil);
-    simObjManager.setCameraTargetGetter(() -> new Vector3(camCtrl.target));
-    var inputProcessor = new CustomInputProcessor(camCtrl, simObjManager, uiUtil);
+    Supplier<Vector3> fnGetGazePoint = () -> new Vector3(camCtrl.target);
+    var stage = new Stage(manifest.assets.model.stage, 1f, new Vector3(0f, 0f, 0f));
+    var raspiCar = new RaspiCar(manifest.assets.model.raspiCar, 1f, new Vector3(0f, 0.1f, 0.1f));
+    modelManager = new ModelManager(manifest.assets, stage, raspiCar, fnGetGazePoint);
+    var isMouseButtonPressed = new SimpleWritableBoolean(false);
+    var simCtrl = new SimulatorCtrlImpl(modelManager);
+    var viewFactory = new ViewFactoryImpl(
+        manifest.assets.image,
+        simCtrl,
+        accessHelper.getGraphics(),
+        ModelManager.MAX_OBJECTS,
+        modelManager::getNumModels,
+        fnGetGazePoint,
+        uiUtil);
+    raspiCar.createView(viewFactory);
+    var inputProcessor = new CustomInputProcessor(camCtrl, simCtrl, raspiCar, isMouseButtonPressed);
     inputProcessor
         .setOnKeyPressed(keyCode -> KeyCodeConverter.convert(keyCode).ifPresent(onKeyPressed));
-    uiComposer = new UiComposer(
-        inputProcessor.getUiView(), simObjManager.getUiView(), accessHelper.getGraphics(), uiUtil);
-    var inputMux = new InputMultiplexer(uiComposer.getInputProcessor(), inputProcessor, camCtrl);
+    uiComposer = new UiComposer(viewFactory);
+    var mouseBtnStateTracker = new MouseButtonStateTracker(isMouseButtonPressed);
+    var inputMux = new InputMultiplexer(
+        mouseBtnStateTracker, uiComposer.getInputProcessor(), inputProcessor, camCtrl);
     accessHelper.getInput().setInputProcessor(inputMux);
-    cmdProcessor = new SimulatorCmdProcessorImpl(simObjManager.getRaspiCar(), window, settings);
+    cmdProcessor = new SimulatorCmdProcessorImpl(modelManager.getRaspiCar(), window, settings);
     onInitialized.run();
     if (haltRequested) {
       // 初期化の完了前に停止を要求された場合, ここで停止させる.
@@ -166,22 +192,22 @@ class SimulatorApplicationListener implements ApplicationListener {
     Graphics graphics = accessHelper.getGraphics();
     cmdProcessor.executeCmds();
     float delta = Math.min(1f / 30f, graphics.getDeltaTime());
-    simObjManager.update(delta);
+    modelManager.update(delta);
     GL20 gl = graphics.getGL20();
     gl.glClearColor(0.3f, 0.5f, 0.8f, 1.f);
     gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
     gl.glLineWidth(1);
     modelBatch.begin(cam);
-    modelBatch.render(simObjManager.getRenderableProviders(), environment);
+    modelBatch.render(modelManager.getRenderableProviders(), environment);
     modelBatch.end();
     uiComposer.draw(delta);
     window.updateWindowState();
-    // simObjManager.drawCollisionObjects(cam); // for debug
+    // modelManager.drawCollisionObjects(cam); // for debug
   }
 
   @Override
   public void dispose() {
-    simObjManager.dispose();
+    modelManager.dispose();
     modelBatch.dispose();
     uiComposer.dispose();
     uiUtil.dispose();

@@ -30,8 +30,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import net.seapanda.bunnyhop.simulator.obj.CollisionGroup;
-import net.seapanda.bunnyhop.simulator.obj.interfaces.Collidable;
+import net.seapanda.bunnyhop.simulator.model.CollisionGroup;
+import net.seapanda.bunnyhop.simulator.model.interfaces.Collidable;
 
 /**
  * ray test のためのユーティリティメソッドを提供するクラス.

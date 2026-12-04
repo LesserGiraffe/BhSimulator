@@ -1,14 +1,14 @@
 {
-  "language": "Japanese",
+  "locale": "ja",
   "ui": {
     "scale": 1.0,
     "x2SkinDpiThreshold": 122.0
   },
   "window": {
-    "width": 1256,
-    "height": 571,
-    "posX": 138,
-    "posY": 161,
+    "width": 1000,
+    "height": 750,
+    "posX": 100,
+    "posY": 100,
     "maximized": false
   },
   "closeOnRequested": true,

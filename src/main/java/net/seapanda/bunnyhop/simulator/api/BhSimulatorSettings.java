@@ -30,7 +30,7 @@ public class BhSimulatorSettings {
 
   /** コンストラクタ. */
   public BhSimulatorSettings() {
-    language = new ConcurrentString("Japanese");
+    locale = new ConcurrentString("ja");
     ui = new Ui();
     window = new Window();
     closeOnRequested = new ConcurrentBoolean(false);
@@ -40,7 +40,7 @@ public class BhSimulatorSettings {
 
   /** コピーコンストラクタ. */
   public BhSimulatorSettings(BhSimulatorSettings org) {
-    language = new ConcurrentString(org.language.get());
+    locale = new ConcurrentString(org.locale.get());
     ui = new Ui(org.ui);
     window = new Window(org.window);
     closeOnRequested = new ConcurrentBoolean(org.closeOnRequested.get());
@@ -48,7 +48,7 @@ public class BhSimulatorSettings {
     focusOnSimulatorChange = new ConcurrentBoolean(org.focusOnSimulatorChange.get());
   }
 
-  public final ConcurrentString language;
+  public final ConcurrentString locale;
   public final Ui ui;
   public final Window window;
 

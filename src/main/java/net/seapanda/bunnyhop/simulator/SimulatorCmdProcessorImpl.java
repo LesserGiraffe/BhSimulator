@@ -23,8 +23,8 @@ import java.util.function.BiConsumer;
 import net.seapanda.bunnyhop.simulator.api.BhSimulatorSettings;
 import net.seapanda.bunnyhop.simulator.api.SimulatorCmdProcessor;
 import net.seapanda.bunnyhop.simulator.api.SimulatorWindow;
-import net.seapanda.bunnyhop.simulator.obj.RaspiCar;
-import net.seapanda.bunnyhop.simulator.obj.RaspiCar.Motion;
+import net.seapanda.bunnyhop.simulator.model.RaspiCar;
+import net.seapanda.bunnyhop.simulator.model.RaspiCar.Motion;
 import net.seapanda.bunnyhop.utility.concurrent.event.ConcurrentConsumerInvoker;
 import net.seapanda.bunnyhop.utility.event.ConsumerInvoker;
 

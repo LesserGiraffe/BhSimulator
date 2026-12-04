@@ -16,8 +16,11 @@
 
 package net.seapanda.bunnyhop.simulator.api;
 
-import java.nio.file.Paths;
+import static net.seapanda.bunnyhop.utility.Utility.execPath;
+
+import java.nio.file.Path;
 import net.seapanda.bunnyhop.simulator.BhSimulatorImpl;
+import net.seapanda.bunnyhop.simulator.SimulatorManifest;
 import net.seapanda.bunnyhop.simulator.common.TextDefs;
 import net.seapanda.bunnyhop.utility.textdb.JsonTextDatabase;
 
@@ -31,15 +34,17 @@ import net.seapanda.bunnyhop.utility.textdb.JsonTextDatabase;
  */
 public class BhSimulatorFactory {
 
+  private static boolean isTextDbInitialized = false;
+
   /**
-   * テキストデータをファイルから読み込んで,
    * シミュレータ全体で共有するテキストデータベースを初期化する.
    *
-   * @param textDataFilePath テキストデータを格納したファイルのパス.
    * @throws Exception テキストデータベースの構築に失敗したとき
    */
-  public static void initializeTextDb(String textDataFilePath) throws Exception {
-    final var textDb = new JsonTextDatabase(Paths.get(textDataFilePath));
+  private static void initializeTextDb(SimulatorManifest.Locales locales, String locale)
+      throws Exception {
+    Path messageFilePath = locales.dir.resolve(locale).resolve("BhSimulator.json");
+    final var textDb = new JsonTextDatabase(messageFilePath);
     TextDefs.setTextDatabase(textDb);
   }
 
@@ -54,7 +59,13 @@ public class BhSimulatorFactory {
   public static BhSimulator create(BhSimulatorSettings settings)
       throws SimulatorInitializationException {
     try {
-      return new BhSimulatorImpl(new BhSimulatorSettings(settings));
+      Path manifestFilePath = Path.of(execPath, "Simulator", "SimulatorManifest.json");
+      var manifest = SimulatorManifest.create(manifestFilePath);
+      if (!isTextDbInitialized) {
+        initializeTextDb(manifest.locales, settings.locale.get());
+        isTextDbInitialized = true;
+      }
+      return new BhSimulatorImpl(manifest, new BhSimulatorSettings(settings));
     } catch (Exception e) {
       throw new SimulatorInitializationException("Failed to create a simulator.", e);
     }

@@ -18,7 +18,7 @@ package net.seapanda.bunnyhop.simulator.geometry;
 
 import com.badlogic.gdx.physics.bullet.collision.ContactListener;
 import com.badlogic.gdx.physics.bullet.collision.btPersistentManifold;
-import net.seapanda.bunnyhop.simulator.obj.interfaces.Collidable;
+import net.seapanda.bunnyhop.simulator.model.interfaces.Collidable;
 
 /**
  * オブジェクトの衝突時の処理を定義したクラス.
