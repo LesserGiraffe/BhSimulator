@@ -8,4 +8,5 @@ google-java-format_windows-x86-64.exe
 /App/Jlib/
 /out
 /BhSimulator.iml
+/App/Simulator/Locales/note.txt
 *.log
