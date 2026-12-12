@@ -16,6 +16,7 @@
 
 package net.seapanda.bunnyhop.simulator.ui;
 
+import static com.badlogic.gdx.scenes.scene2d.ui.SelectBox.SelectBoxScrollPane;
 import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.black;
 import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.blue;
 import static net.seapanda.bunnyhop.simulator.common.TextDefs.ObjCtrl.Color.cyan;
@@ -37,6 +38,9 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.SelectBox.SelectBoxStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
@@ -273,6 +277,7 @@ public class RaspiCarCtrlView extends VisTable {
 
   private void addEyeSelector(UiUtil uiUtil) {
     eyeSelector = new VisSelectBox<>();
+    makeScrollable(eyeSelector.getScrollPane());
     String[] eyeNames = {
         bothEyes.get(),
         rightEye.get(),
@@ -287,6 +292,30 @@ public class RaspiCarCtrlView extends VisTable {
     style.listStyle.font = style.font;
     eyeSelector.setStyle(style);
     this.add(eyeSelector).space(2f * uiUtil.sclmm);
+  }
+
+  /** {@code scrollPane} がマウススクロールでスクロールするようにする. */
+  private static void makeScrollable(SelectBoxScrollPane<?> scrollPane) {
+    scrollPane.setFadeScrollBars(false);
+    scrollPane.setTouchable(Touchable.childrenOnly);
+    scrollPane.setFlickScroll(false);
+    var listener = new InputListener() {
+      @Override
+      public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+        scrollPane.getStage().setScrollFocus(scrollPane);
+      }
+
+      @Override
+      public boolean scrolled(InputEvent event, float x, float y, float amountX, float amountY) {
+        return !scrollPane.isScrollY();
+      }
+
+      @Override
+      public void exit(InputEvent event, float x, float y, int pointer, Actor toActor) {
+        scrollPane.getStage().setScrollFocus(null);
+      }
+    };
+    scrollPane.addListener(listener);
   }
 
   /** 目の色を選択するボタンを追加する. */

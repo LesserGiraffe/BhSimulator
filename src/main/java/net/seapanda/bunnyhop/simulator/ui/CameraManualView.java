@@ -23,6 +23,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
@@ -50,10 +51,13 @@ public class CameraManualView extends VisTable {
   public CameraManualView(Path povCtrlImgFilePath, UiUtil uiUtil) {
     VisCheckBox collapseButton = createCollapseButton(uiUtil);
     add(collapseButton).align(Align.topLeft);
-    row();  
+    row();
     add(createCameraManual(collapseButton, povCtrlImgFilePath, uiUtil)).align(Align.topLeft);
     setBackgroundColor();
     pad(uiUtil.sclmm);
+
+    addListener(event -> true);
+    setTouchable(Touchable.enabled);
   }
 
   /** この UI コンポーネントの背景色を設定する. */

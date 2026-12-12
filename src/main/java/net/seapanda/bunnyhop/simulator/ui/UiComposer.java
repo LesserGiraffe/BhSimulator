@@ -83,15 +83,22 @@ public class UiComposer implements Disposable {
     scrollPane.setFadeScrollBars(false);
     scrollPane.setTouchable(Touchable.childrenOnly);
     scrollPane.setFlickScroll(false);
-    InputListener listener = new InputListener() {
+    var listener = new InputListener() {
       @Override
       public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
         scrollPane.getStage().setScrollFocus(scrollPane);
       }
 
       @Override
-      public void exit(InputEvent event, float x, float y, int pointer, Actor fromActor) {
-        scrollPane.getStage().setScrollFocus(null);
+      public boolean scrolled(InputEvent event, float x, float y, float amountX, float amountY) {
+        return !scrollPane.isScrollY();
+      }
+
+      @Override
+      public void exit(InputEvent event, float x, float y, int pointer, Actor toActor) {
+        if (toActor == null || !scrollPane.isAscendantOf(toActor)) {
+          scrollPane.getStage().setScrollFocus(null);
+        }
       }
     };
     scrollPane.addListener(listener);
